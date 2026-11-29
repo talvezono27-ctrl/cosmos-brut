@@ -57,12 +57,15 @@ Pregunta o instrucción del usuario:
 ${prompt}
     `.trim();
 
-    // Llamada directa a la API REST de Google Gemini
-    const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+    // Llamada directa a la API REST de Google Gemini (clave protegida en cabecera HTTP)
+    const geminiEndpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 
     const aiResponse = await fetch(geminiEndpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
       body: JSON.stringify({
         contents: [
           {
@@ -86,7 +89,8 @@ ${prompt}
 
     if (!aiResponse.ok) {
       const apiMsg = data?.error?.message || 'Error al comunicarse con Gemini API';
-      return res.status(aiResponse.status).json({ error: apiMsg });
+      const cleanMsg = String(apiMsg).replace(new RegExp(apiKey, 'g'), '[PROTECTED]');
+      return res.status(aiResponse.status).json({ error: cleanMsg });
     }
 
     const replyText =
